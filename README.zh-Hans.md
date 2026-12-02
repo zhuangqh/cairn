@@ -47,13 +47,19 @@ Cairn 用来记录家里每个人名下的资产：银行账户、证券持仓�
 
 ## 隐私
 
-数据保存在本地 SwiftData 数据库里，iCloud 同步保持关闭。唯一的网络请求是从
-[Frankfurter](https://frankfurter.dev) 获取公开汇率。没有账号、没有统计、没有广告。
+数据保存在本地 SwiftData 数据库里，iCloud 同步保持关闭。Cairn 只有两种网络请求：从
+[Frankfurter](https://frankfurter.dev) 获取公开汇率，以及 Mac 版向本项目在 GitHub 上的发布信息检查新版本。两者都不会发送你的数据，检查更新可以在设置里关闭。没有账号、没有统计、没有广告。
 
 ## 安装
 
-- **Mac**：从 [Releases](https://github.com/zhuangqh/cairn/releases/latest) 下载最新的 `.dmg`，把 Cairn 拖进「应用程序」。目前安装包还没有经过 Apple 公证，第一次打开时请按住 Control 点按它，再选择**打开**。
+- **Mac**：从 [Releases](https://github.com/zhuangqh/cairn/releases/latest) 下载最新的 `.dmg`，把 Cairn 拖进「应用程序」。目前安装包还没有经过 Apple 公证，第一次打开会被 macOS 拦下：先尝试打开 Cairn，再前往「系统设置 › 隐私与安全性」点按**仍要打开**。在 macOS 14 上，改为按住 Control 点按它，再选择**打开**。
 - **iPhone 和 iPad**：用 Xcode 和免费的 Personal Team 从源码构建。
+
+### 更新
+
+Mac 版 Cairn 每天检查一次新版本，安装前会先征得你的同意。你也可以选择菜单栏的 **Cairn › 检查更新…**，或在设置里关闭每日检查。
+
+Cairn 0.3.0 及更早的版本不能自行更新。请手动下载一次最新的 `.dmg`，替换「应用程序」里的 Cairn，数据会保留。稳妥起见，可以先在设置里导出一份备份。
 
 ## 从源码构建
 

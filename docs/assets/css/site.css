@@ -351,6 +351,12 @@ html[data-lang="zh-Hans"] .hero h1 {
   border-bottom: 1px solid var(--line);
 }
 
+/* Consecutive notes share one divider. */
+.first-launch + .first-launch {
+  margin-top: 0;
+  border-top: 0;
+}
+
 .first-launch summary {
   cursor: pointer;
   padding: 14px 0;

@@ -16,8 +16,12 @@ Technical notes for building Cairn from source and contributing. Product spec li
   ```
 
 No Apple Developer account is required for local builds. The shipped entitlements are
-sandbox + network client + user-selected files only, and the Makefile signs with an
-ad-hoc identity.
+sandbox + network client + user-selected files, plus the lookup exception the Mac
+updater's installer needs, and the Makefile signs with an ad-hoc identity.
+
+The macOS build links [Sparkle](https://sparkle-project.org) for updates, the
+project's only package dependency. Xcode downloads it on the first build; iOS
+and iPadOS builds do not include it.
 
 ## Build & Run
 
@@ -177,12 +181,92 @@ Publishing or pushing a release requires user confirmation under
 
 Pushing a tag named `v*` (for example `v0.1.0`) runs the GitHub release workflow:
 
-1. Install `xcodegen` and `swiftlint` on a macOS runner.
-2. Run SwiftLint and the macOS test suite with ad-hoc signing.
-3. Build `build/Cairn-x.y.z.dmg` with the shipped sandbox, network-client, and file-access entitlements.
-4. Publish the DMG to a GitHub Release with generated release notes.
+1. Check the release inputs (`make release-check`): the tag matches
+   `MARKETING_VERSION`, `CURRENT_PROJECT_VERSION` is higher than every build in
+   the update feed, `release-notes/x.y.z.md` exists, and the app carries the
+   feed's public key.
+2. Install `xcodegen` and `swiftlint`, then run SwiftLint and the macOS test
+   suite with ad-hoc signing.
+3. Build `build/Cairn-x.y.z.dmg` with the shipped entitlements.
+4. Sign the DMG for the update feed (`make appcast`) and publish it to a GitHub
+   Release with `release-notes/x.y.z.md` as the notes.
+5. Commit the new feed to `docs/appcast.xml` on `main`, ask GitHub Pages to
+   rebuild, and wait until the published feed lists the version.
 
-Manual `workflow_dispatch` runs build the same DMG and expose it as a workflow artifact.
+Manual `workflow_dispatch` runs build the same DMG and expose it as a workflow
+artifact. They do not publish a release or touch the feed.
+
+To prepare a release, raise `MARKETING_VERSION` and `CURRENT_PROJECT_VERSION` in
+`project.yml` and write `release-notes/x.y.z.md` in English. The same text
+becomes the GitHub Release notes and the notes in the app's update window, so
+keep it to headings, lists, and emphasis.
+
+### Mac updates
+
+Installed copies of Cairn read `https://zhuangqh.github.io/cairn/appcast.xml`
+(GitHub Pages, from `docs/appcast.xml`) once a day and download the DMG from the
+GitHub Release. The updater's settings live in
+[`Cairn/Support/Info-macOS.plist`](../Cairn/Support/Info-macOS.plist) and
+[`AppUpdater`](../Cairn/Core/Services/AppUpdater.swift). Debug builds never start
+the updater, so the Settings button and menu item are disabled there.
+
+`docs/appcast.xml` is written only by the release workflow; do not edit it by
+hand except to withdraw a release.
+
+#### Update signing key
+
+Every update is signed with an Ed25519 key. Cairn installs an update only when
+the signature matches `SUPublicEDKey` in `Info-macOS.plist`, which is the whole
+of the protection, because the builds are not signed with a Developer ID. Set it
+up once, on the maintainer's Mac, after a `make build` has downloaded Sparkle:
+
+```sh
+BIN=build/DerivedData/SourcePackages/artifacts/sparkle/Sparkle/bin
+$BIN/generate_keys                 # creates the key in the login Keychain, prints the public key
+$BIN/generate_keys -x sparkle.key  # exports the private key to a file
+gh secret set SPARKLE_ED_PRIVATE_KEY < sparkle.key
+```
+
+Put the printed public key in `SUPublicEDKey`, store `sparkle.key` somewhere
+offline, and delete the working copy. Never commit the private key.
+
+If the key is lost, no further update can be delivered to installed copies:
+publish a build with a new key and ask users to download it by hand once.
+
+#### If the feed step fails
+
+A release whose last steps fail is published on GitHub but not offered to
+installed copies. Do not re-run the job or re-tag: a rebuilt DMG would not match
+the published one. Instead, rebuild the feed from the published DMG, signing
+with the Keychain key:
+
+```sh
+gh release download vx.y.z --pattern 'Cairn-x.y.z.dmg' --dir build
+make appcast VERSION=x.y.z
+cp build/appcast/appcast.xml docs/appcast.xml
+```
+
+Commit `docs/appcast.xml` to `main` and push. A push from a maintainer's own
+account starts the Pages build.
+
+#### Withdrawing a release
+
+1. Remove the release's `<item>` from `docs/appcast.xml` on `main` and push, so
+   no more copies are offered it.
+2. Mark the GitHub Release as a pre-release, or delete it, so the download page
+   stops recommending it.
+3. Fix forward: release a new version with a higher `CURRENT_PROJECT_VERSION`.
+   Copies that already installed the withdrawn build update to it normally;
+   there is no downgrade.
+
+#### Testing an update locally
+
+Use a copy of the repository with a different bundle identifier, a throwaway
+key, and a feed served from `127.0.0.1`, so the installed Cairn and its data are
+never involved. Build two versions, install the older one in `/Applications`,
+generate a feed for the newer DMG with `generate_appcast`, and run
+**Check for Updates…**. Local HTTP needs `NSAllowsLocalNetworking` in the test
+copy's `Info-macOS.plist`.
 
 ## Project Structure
 
@@ -193,7 +277,7 @@ Cairn/
 ├─ Core/
 │  ├─ Models/         # SwiftData @Model types
 │  ├─ Persistence/    # ModelContainer (local-only)
-│  └─ Services/       # Domain services: Holding, Snapshot, Backup
+│  └─ Services/       # Domain services: Holding, Snapshot, Backup; AppUpdater (macOS)
 ├─ Shared/
 │  ├─ L10n/           # Localization helpers
 │  └─ Formatters/     # Currency catalog, formatters
@@ -201,7 +285,8 @@ Cairn/
 │  ├─ Localizable.xcstrings   # Single source of truth for user-facing strings
 │  └─ Assets.xcassets
 └─ Support/
-   └─ Cairn.entitlements      # Sandbox + network client + user-selected file access
+   ├─ Cairn.entitlements      # Sandbox + network client + user-selected file access + updater lookup
+   └─ Info-macOS.plist        # Updater keys, merged into the generated Info.plist on macOS
 ```
 
 ## Localization

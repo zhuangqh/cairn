@@ -3132,6 +3132,23 @@
         }
       }
     },
+    "menu.checkForUpdates" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Check for Updates…"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "检查更新…"
+          }
+        }
+      }
+    },
     "onboarding.homeCurrency.body" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -4337,6 +4354,23 @@
     "series" : {
 
     },
+    "settings.about.autoUpdateCheck" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Automatically check for updates"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "自动检查更新"
+          }
+        }
+      }
+    },
     "settings.about.bugReport" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -4350,6 +4384,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "反馈问题"
+          }
+        }
+      }
+    },
+    "settings.about.checkForUpdates" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Check for updates"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "检查更新"
           }
         }
       }
@@ -5382,13 +5433,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Your data never leaves your Mac. The only network call fetches public FX rates — no accounts, no analytics, no ad SDKs, no cloud sync."
+            "value" : "Your data never leaves your Mac. The only network calls fetch public FX rates and check for app updates — no accounts, no analytics, no ad SDKs, no cloud sync."
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "数据始终保存在本机。唯一的网络请求只为获取公开汇率——无账户、无分析、无广告 SDK、无云端同步。"
+            "value" : "数据始终保存在本机。网络请求仅用于获取公开汇率和检查应用更新——无账户、无分析、无广告 SDK、无云端同步。"
           }
         }
       }

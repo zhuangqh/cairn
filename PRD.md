@@ -3,7 +3,7 @@
 > Version: v0.2 (Draft)
 > Author: (you)
 > Target platforms: **macOS primary**; iOS / iPadOS sources stay buildable but are not supported for distribution
-> Distribution: open-source (Apache-2.0). No Apple Developer account is assumed — macOS releases are ad-hoc signed DMGs built by GitHub Actions, and the shipped entitlements are sandbox + network client + user-selected files only. There is no App Store release pipeline.
+> Distribution: open-source (Apache-2.0). No Apple Developer account is assumed — macOS releases are ad-hoc signed DMGs built by GitHub Actions, and the shipped entitlements are sandbox + network client + user-selected files, plus the lookup exception the macOS updater's installer needs. There is no App Store release pipeline.
 > Last updated: 2026-04-18
 > Working language: English. All code identifiers, comments, commit messages, and documentation are in English. All user-facing strings MUST go through `String(localized:)` / String Catalogs from day one (see §5.5).
 > Name origin: a *cairn* is a stack of stones left as a trail marker by hikers; each monthly snapshot in the app is one more stone on your family's financial trail.
@@ -335,7 +335,7 @@ enum AccountKind: String, Codable { case cash, stock, realEstate, device }
 
 ### 5.2 Privacy & Security
 - Data stays on-device in the sandboxed Application Support directory. No cloud sync.
-- The only network egress is FX rate fetches; those carry no user data.
+- The only network egress is FX rate fetches and, on macOS, update checks and downloads from the project's GitHub releases; neither carries user data.
 - Backup files are plain JSON and remain wherever the user puts them (local disk / iCloud Drive / Dropbox / Git).
 - No third-party analytics SDK; no ad SDK.
 - App-level Face ID / Touch ID lock (v1.1).
@@ -346,7 +346,7 @@ enum AccountKind: String, Codable { case cash, stock, realEstate, device }
 
 ### 5.4 Compatibility
 - Minimum: iOS 17 / iPadOS 17 / macOS 14 (SwiftData requirement).
-- Fully usable offline (except FX refresh).
+- Fully usable offline (except FX refresh and update checks).
 
 ### 5.5 Internationalization & Localization (i18n / l10n)
 

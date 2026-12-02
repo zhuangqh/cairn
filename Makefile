@@ -1,4 +1,4 @@
-.PHONY: gen open build test lint screenshot screenshot-ios clean archive export dmg install reinstall
+.PHONY: gen open build test lint screenshot screenshot-ios clean archive export dmg release-check appcast install reinstall
 
 PROJECT := Cairn.xcodeproj
 SCHEME  := Cairn
@@ -26,6 +26,15 @@ LOG_FILTER ?= grep -E ': (error|warning): |Executed [0-9]+ tests?|\*\* [A-Z ]+ \
 ONLY ?=
 XCODEBUILD := xcodebuild -project $(PROJECT) -scheme $(SCHEME) \
 	-derivedDataPath $(DERIVED_DATA)
+
+# Mac update feed (Sparkle). Its tools arrive with the package on the first build.
+SPARKLE_BIN  := $(DERIVED_DATA)/SourcePackages/artifacts/sparkle/Sparkle/bin
+APPCAST_DIR  := $(BUILD_DIR)/appcast
+# Feed holding earlier releases; the release workflow passes the copy on main.
+APPCAST_BASE ?= docs/appcast.xml
+APPCAST_FLAGS := --embed-release-notes \
+	--download-url-prefix https://github.com/zhuangqh/cairn/releases/download/v$(VERSION)/ \
+	-o $(APPCAST_DIR)/appcast.xml $(APPCAST_DIR)
 
 gen:
 	xcodegen generate
@@ -91,6 +100,34 @@ dmg: export
 	hdiutil create -volname "Cairn" -srcfolder $(BUILD_DIR)/dmg-stage \
 		-ov -format UDZO $(DMG_PATH)
 	@echo "DMG => $(DMG_PATH)"
+
+# Fail early when VERSION could not be offered as an update: version and build
+# number in project.yml, release notes, and the feed's public key.
+release-check:
+	APPCAST_BASE="$(APPCAST_BASE)" scripts/release-check.sh "$(VERSION)"
+
+# Add build/Cairn-$(VERSION).dmg and release-notes/$(VERSION).md to the update
+# feed, written to build/appcast/appcast.xml. Signs with SPARKLE_ED_PRIVATE_KEY
+# when set (CI), otherwise with the key in the login Keychain.
+appcast:
+	rm -rf $(APPCAST_DIR)
+	mkdir -p $(APPCAST_DIR)
+	cp $(DMG_PATH) $(APPCAST_DIR)/
+	cp release-notes/$(VERSION).md $(APPCAST_DIR)/Cairn-$(VERSION).md
+	if [ -f "$(APPCAST_BASE)" ]; then cp "$(APPCAST_BASE)" $(APPCAST_DIR)/appcast.xml; fi
+	@set -o pipefail; if [ -n "$$SPARKLE_ED_PRIVATE_KEY" ]; then \
+		printf '%s' "$$SPARKLE_ED_PRIVATE_KEY" | \
+			$(SPARKLE_BIN)/generate_appcast --ed-key-file - $(APPCAST_FLAGS); \
+	else \
+		$(SPARKLE_BIN)/generate_appcast $(APPCAST_FLAGS); \
+	fi 2>&1 | tee $(BUILD_DIR)/appcast.log
+	@# generate_appcast only warns when the signing key is not the one the app
+	@# trusts; installed copies would then reject the update.
+	@if grep -q "does not match" $(BUILD_DIR)/appcast.log; then \
+		echo "appcast: signing key does not match SUPublicEDKey in the app" >&2; \
+		rm -f $(APPCAST_DIR)/appcast.xml; exit 1; \
+	fi
+	@echo "Feed => $(APPCAST_DIR)/appcast.xml"
 
 # Local-only: kill any running Cairn instance and replace
 # /Applications/Cairn.app with the freshly exported build.

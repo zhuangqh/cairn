@@ -108,8 +108,10 @@ by `scripts/screenshot-ios.sh`, and do not use it to install on physical devices
   `PersistenceController.schema`, and backward-compatible `.cairn` backups.
   Never fix a migration or test failure by deleting the user's store.
 - Keep storage local with CloudKit disabled. Network traffic is limited to public
-  FX requests; do not send holdings, balances, names, or backups, or add analytics.
-  Preserve sandbox and user-selected-file entitlements; keep personal data out
+  FX requests and the macOS update check and download (Sparkle, from this
+  project's GitHub releases); do not send holdings, balances, names, or backups,
+  or add analytics. Keep updater code out of iOS/iPadOS builds. Preserve the
+  sandbox, user-selected-file, and updater entitlements; keep personal data out
   of logs, fixtures, and commits.
 - Installation, data replacement, signing/entitlement changes, and publishing
   belong only to tasks that call for them. `make install`/`reinstall` stops and

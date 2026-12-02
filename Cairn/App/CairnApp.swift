@@ -5,6 +5,10 @@ import SwiftData
 struct CairnApp: App {
     @State private var localization = LocalizationService()
 
+    #if os(macOS)
+    @State private var updater = AppUpdater()
+    #endif
+
     @AppStorage(AppSettingsKeys.appearance)
     private var appearanceRaw: String = AppAppearance.default.rawValue
 
@@ -40,6 +44,11 @@ struct CairnApp: App {
         .modelContainer(container)
         #if os(macOS)
         .defaultSize(width: 1200, height: 800)
+        .commands {
+            CommandGroup(after: .appInfo) {
+                CheckForUpdatesMenuItem(updater: updater)
+            }
+        }
         #endif
     }
 
@@ -54,8 +63,27 @@ struct CairnApp: App {
         // layout never gets squeezed below its compact breakpoint. Do NOT
         // apply on iOS — would force the UI wider than the device screen.
         root.frame(minWidth: 720, minHeight: 520)
+            .environment(updater)
         #else
         root
         #endif
     }
 }
+
+#if os(macOS)
+/// "Check for Updates…" in the app menu. Like the rest of the menu bar and
+/// the updater's own windows, it follows the system language rather than the
+/// in-app language override.
+private struct CheckForUpdatesMenuItem: View {
+    let updater: AppUpdater
+
+    var body: some View {
+        Button {
+            updater.checkForUpdates()
+        } label: {
+            Text("menu.checkForUpdates")
+        }
+        .disabled(!updater.canCheckForUpdates)
+    }
+}
+#endif

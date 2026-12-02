@@ -13,6 +13,8 @@ on:
 
 permissions:
   contents: write
+  # Lets the workflow ask GitHub Pages to rebuild after it commits the update feed.
+  pages: write
 
 jobs:
   build-release:
@@ -25,12 +27,6 @@ jobs:
       - name: Check out repository
         uses: actions/checkout@v4
 
-      - name: Install build tools
-        run: brew install xcodegen swiftlint
-
-      - name: Select Xcode
-        run: sudo xcode-select -s /Applications/Xcode.app
-
       - name: Resolve version
         id: version
         shell: bash
@@ -41,6 +37,28 @@ jobs:
             version="${GITHUB_REF_NAME#v}"
           fi
           echo "version=$version" >> "$GITHUB_OUTPUT"
+
+      # Fail before the long build when the release could not be offered as an
+      # update. The feed on main lists the builds already released.
+      - name: Check release inputs
+        if: startsWith(github.ref, 'refs/tags/')
+        env:
+          SPARKLE_ED_PRIVATE_KEY: ${{ secrets.SPARKLE_ED_PRIVATE_KEY }}
+        run: |
+          if [ -z "$SPARKLE_ED_PRIVATE_KEY" ]; then
+            echo "::error::The SPARKLE_ED_PRIVATE_KEY secret is not set; see docs/development.md."
+            exit 1
+          fi
+          mkdir -p build
+          git fetch --depth=1 origin main
+          git show FETCH_HEAD:docs/appcast.xml > build/appcast-base.xml 2>/dev/null || rm -f build/appcast-base.xml
+          make release-check VERSION=${{ steps.version.outputs.version }} APPCAST_BASE=build/appcast-base.xml
+
+      - name: Install build tools
+        run: brew install xcodegen swiftlint
+
+      - name: Select Xcode
+        run: sudo xcode-select -s /Applications/Xcode.app
 
       - name: Run tests
         run: make test
@@ -58,6 +76,12 @@ jobs:
           path: build/Cairn-${{ steps.version.outputs.version }}.dmg
           if-no-files-found: error
 
+      - name: Sign update feed
+        if: startsWith(github.ref, 'refs/tags/')
+        env:
+          SPARKLE_ED_PRIVATE_KEY: ${{ secrets.SPARKLE_ED_PRIVATE_KEY }}
+        run: make appcast VERSION=${{ steps.version.outputs.version }} APPCAST_BASE=build/appcast-base.xml
+
       - name: Publish GitHub release
         if: startsWith(github.ref, 'refs/tags/')
         env:
@@ -66,4 +90,38 @@ jobs:
           gh release create "${GITHUB_REF_NAME}" \
             "build/Cairn-${{ steps.version.outputs.version }}.dmg" \
             --title "Cairn ${{ steps.version.outputs.version }}" \
-            --generate-notes
+            --notes-file "release-notes/${{ steps.version.outputs.version }}.md"
+
+      # Installed copies learn about the release from docs/appcast.xml, served
+      # by GitHub Pages. A push made with the workflow token does not start a
+      # Pages build, so one is requested explicitly.
+      - name: Publish update feed
+        if: startsWith(github.ref, 'refs/tags/')
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          git fetch --depth=1 origin main
+          git checkout --detach FETCH_HEAD
+          cp build/appcast/appcast.xml docs/appcast.xml
+          git add docs/appcast.xml
+          git -c user.name="github-actions[bot]" \
+            -c user.email="41898282+github-actions[bot]@users.noreply.github.com" \
+            commit -m "chore(release): add ${{ steps.version.outputs.version }} to the update feed"
+          git push origin HEAD:main
+          gh api -X POST "repos/${GITHUB_REPOSITORY}/pages/builds"
+
+      - name: Wait for the update feed
+        if: startsWith(github.ref, 'refs/tags/')
+        shell: bash
+        run: |
+          version="${{ steps.version.outputs.version }}"
+          for _ in $(seq 1 30); do
+            if curl -fsSL https://zhuangqh.github.io/cairn/appcast.xml |
+              grep -q "<sparkle:shortVersionString>${version}<"; then
+              echo "The update feed lists ${version}."
+              exit 0
+            fi
+            sleep 20
+          done
+          echo "::error::The update feed on GitHub Pages does not list ${version}. See docs/development.md, If the feed step fails."
+          exit 1

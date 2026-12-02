@@ -220,6 +220,10 @@ struct SettingsView: View {
                     )
                 }
 
+                #if os(macOS)
+                UpdateSettingsRows()
+                #endif
+
                 Link(destination: Self.repositoryURL) {
                     HStack {
                         settingsRowLabel(
@@ -359,16 +363,7 @@ struct SettingsView: View {
         titleKey: LocalizedStringKey,
         systemImage: String
     ) -> some View {
-        HStack(spacing: 14) {
-            Image(systemName: systemImage)
-                .font(.system(size: 17, weight: .regular))
-                .foregroundStyle(Color.ink2)
-                .frame(width: 22)
-                .accessibilityHidden(true)
-            Text(titleKey)
-                .font(.body)
-                .foregroundStyle(Color.ink)
-        }
+        SettingsRowLabel(titleKey: titleKey, systemImage: systemImage)
     }
 
     /// 20pt bold section title (§3), sentence case.
@@ -445,6 +440,26 @@ struct SettingsView: View {
             }
         } else {
             ReminderService.cancel()
+        }
+    }
+}
+
+/// Icon and title of a Settings row, shared so rows defined outside
+/// `SettingsView` keep the same icon slot and text style.
+struct SettingsRowLabel: View {
+    let titleKey: LocalizedStringKey
+    let systemImage: String
+
+    var body: some View {
+        HStack(spacing: 14) {
+            Image(systemName: systemImage)
+                .font(.system(size: 17, weight: .regular))
+                .foregroundStyle(Color.ink2)
+                .frame(width: 22)
+                .accessibilityHidden(true)
+            Text(titleKey)
+                .font(.body)
+                .foregroundStyle(Color.ink)
         }
     }
 }

@@ -56,17 +56,32 @@ shows how the total changed, and keeps the history. All data stays on your devic
 
 ## Privacy
 
-Data is stored in a local SwiftData database with iCloud sync turned off. The
-only network request is for public exchange rates from
-[Frankfurter](https://frankfurter.dev). There are no accounts, analytics or ads.
+Data is stored in a local SwiftData database with iCloud sync turned off. Cairn
+makes two kinds of network request: public exchange rates from
+[Frankfurter](https://frankfurter.dev) and, on Mac, a check for new versions
+against this project's release feed on GitHub. Neither sends your data, and the
+update check can be turned off in Settings. There are no accounts, analytics or
+ads.
 
 ## Install
 
 - **Mac** — download the latest `.dmg` from
   [Releases](https://github.com/zhuangqh/cairn/releases/latest) and drag Cairn to
-  Applications. The build isn't notarized yet, so open it the first time with
-  Control-click › **Open**.
+  Applications. The build isn't notarized yet, so macOS blocks the first
+  launch: try to open Cairn, then go to System Settings › Privacy & Security and
+  click **Open Anyway**. On macOS 14, Control-click the app and choose **Open**
+  instead.
 - **iPhone and iPad** — build from source with Xcode and a free Personal Team.
+
+### Updating
+
+Cairn on Mac checks for new versions once a day and asks before installing one.
+You can also choose **Cairn › Check for Updates…**, or turn the daily check off
+in Settings.
+
+Cairn 0.3.0 and earlier can't update themselves. Download the latest `.dmg` once
+and replace Cairn in Applications; your data is kept. To be safe, export a
+backup from Settings first.
 
 ## Build from source
 
